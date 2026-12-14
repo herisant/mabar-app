@@ -1,0 +1,327 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'windaheris@gmail.com'
+      );
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isVerifiedOwner(ownerId) {
+      return isVerified() && request.auth.uid == ownerId;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidClub(data) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'defaultVenue', 'bankName', 'accountNumber', 'accountHolder',
+        'defaultCourtFee', 'defaultShuttlePrice', 'defaultMemberRate', 'defaultGuestRate',
+        'kasBalance', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'name', 'defaultVenue', 'bankName', 'accountNumber', 'accountHolder',
+        'defaultCourtFee', 'defaultShuttlePrice', 'defaultMemberRate', 'defaultGuestRate',
+        'kasBalance', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == request.auth.uid &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+      data.defaultVenue is string && data.defaultVenue.size() >= 2 && data.defaultVenue.size() <= 120 &&
+      data.bankName is string && data.bankName.size() <= 60 &&
+      data.accountNumber is string && data.accountNumber.size() <= 40 &&
+      data.accountHolder is string && data.accountHolder.size() <= 80 &&
+      data.defaultCourtFee is number && data.defaultCourtFee >= 0 && data.defaultCourtFee <= 100000000 &&
+      data.defaultShuttlePrice is number && data.defaultShuttlePrice >= 0 && data.defaultShuttlePrice <= 10000000 &&
+      data.defaultMemberRate is number && data.defaultMemberRate >= 0 && data.defaultMemberRate <= 10000000 &&
+      data.defaultGuestRate is number && data.defaultGuestRate >= 0 && data.defaultGuestRate <= 10000000 &&
+      data.kasBalance is number && data.kasBalance >= -1000000000 && data.kasBalance <= 1000000000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'phone', 'skillLevel', 'membershipType',
+        'depositBalance', 'totalSessions', 'notes', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'name', 'phone', 'skillLevel', 'membershipType',
+        'depositBalance', 'totalSessions', 'notes', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == request.auth.uid &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+      data.phone is string && data.phone.size() <= 24 && data.phone.matches('^[0-9+\\-\\s]*$') &&
+      data.skillLevel in ['pemula', 'menengah', 'lanjutan'] &&
+      data.membershipType in ['member', 'tamu'] &&
+      data.depositBalance is number && data.depositBalance >= 0 && data.depositBalance <= 100000000 &&
+      data.totalSessions is number && data.totalSessions >= 0 && data.totalSessions <= 100000 &&
+      data.notes is string && data.notes.size() <= 240 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSession(data) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'venue', 'courtLabel', 'dateStr', 'startTime', 'endTime',
+        'maxPlayers', 'splitMode', 'courtFee', 'shuttlePrice', 'shuttleCount', 'extraFee',
+        'memberRate', 'guestRate', 'confirmedCount', 'paidCount', 'totalBilled', 'totalCollected',
+        'status', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'title', 'venue', 'courtLabel', 'dateStr', 'startTime', 'endTime',
+        'maxPlayers', 'splitMode', 'courtFee', 'shuttlePrice', 'shuttleCount', 'extraFee',
+        'memberRate', 'guestRate', 'confirmedCount', 'paidCount', 'totalBilled', 'totalCollected',
+        'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == request.auth.uid &&
+      data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+      data.venue is string && data.venue.size() >= 2 && data.venue.size() <= 120 &&
+      data.courtLabel is string && data.courtLabel.size() >= 1 && data.courtLabel.size() <= 60 &&
+      data.dateStr is string && data.dateStr.size() == 10 && data.dateStr.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+      data.startTime is string && data.startTime.size() == 5 && data.startTime.matches('^\\d{2}:\\d{2}$') &&
+      data.endTime is string && data.endTime.size() == 5 && data.endTime.matches('^\\d{2}:\\d{2}$') &&
+      data.maxPlayers is number && data.maxPlayers >= 2 && data.maxPlayers <= 64 &&
+      data.splitMode in ['equal_split', 'fixed_rate', 'court_plus_shuttle'] &&
+      data.courtFee is number && data.courtFee >= 0 && data.courtFee <= 100000000 &&
+      data.shuttlePrice is number && data.shuttlePrice >= 0 && data.shuttlePrice <= 10000000 &&
+      data.shuttleCount is number && data.shuttleCount >= 0 && data.shuttleCount <= 500 &&
+      data.extraFee is number && data.extraFee >= 0 && data.extraFee <= 100000000 &&
+      data.memberRate is number && data.memberRate >= 0 && data.memberRate <= 10000000 &&
+      data.guestRate is number && data.guestRate >= 0 && data.guestRate <= 10000000 &&
+      data.confirmedCount is number && data.confirmedCount >= 0 && data.confirmedCount <= 200 &&
+      data.paidCount is number && data.paidCount >= 0 && data.paidCount <= 200 &&
+      data.totalBilled is number && data.totalBilled >= 0 && data.totalBilled <= 500000000 &&
+      data.totalCollected is number && data.totalCollected >= 0 && data.totalCollected <= 500000000 &&
+      data.status in ['terjadwal', 'berlangsung', 'selesai', 'arsip'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidParticipant(data, sessionId) {
+      return data.keys().hasAll([
+        'ownerId', 'sessionId', 'memberId', 'name', 'phone', 'skillLevel', 'membershipType',
+        'attendanceStatus', 'gamesPlayed', 'feeDue', 'feePaid', 'paymentStatus',
+        'paymentMethod', 'paidAtStr', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'sessionId', 'memberId', 'name', 'phone', 'skillLevel', 'membershipType',
+        'attendanceStatus', 'gamesPlayed', 'feeDue', 'feePaid', 'paymentStatus',
+        'paymentMethod', 'paidAtStr', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.sessionId) &&
+      data.sessionId == sessionId &&
+      data.memberId is string && data.memberId.size() <= 128 && data.memberId.matches('^[a-zA-Z0-9_\\-]*$') &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+      data.phone is string && data.phone.size() <= 24 && data.phone.matches('^[0-9+\\-\\s]*$') &&
+      data.skillLevel in ['pemula', 'menengah', 'lanjutan'] &&
+      data.membershipType in ['member', 'tamu'] &&
+      data.attendanceStatus in ['terdaftar', 'hadir', 'waitlist', 'batal'] &&
+      data.gamesPlayed is number && data.gamesPlayed >= 0 && data.gamesPlayed <= 50 &&
+      data.feeDue is number && data.feeDue >= 0 && data.feeDue <= 10000000 &&
+      data.feePaid is number && data.feePaid >= 0 && data.feePaid <= 10000000 &&
+      data.paymentStatus in ['belum_bayar', 'sebagian', 'lunas', 'tidak_ditagih'] &&
+      data.paymentMethod in ['belum', 'qris', 'transfer', 'tunai', 'deposit'] &&
+      data.paidAtStr is string && data.paidAtStr.size() <= 32 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+        'ownerId', 'sessionId', 'memberId', 'participantName', 'type', 'method',
+        'amount', 'description', 'dateStr', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'sessionId', 'memberId', 'participantName', 'type', 'method',
+        'amount', 'description', 'dateStr', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerId) &&
+      data.ownerId == request.auth.uid &&
+      data.sessionId is string && data.sessionId.size() <= 128 && data.sessionId.matches('^[a-zA-Z0-9_\\-]*$') &&
+      data.memberId is string && data.memberId.size() <= 128 && data.memberId.matches('^[a-zA-Z0-9_\\-]*$') &&
+      data.participantName is string && data.participantName.size() >= 1 && data.participantName.size() <= 80 &&
+      data.type in ['iuran_sesi', 'topup_deposit', 'potong_deposit', 'pengeluaran_kas'] &&
+      data.method in ['qris', 'transfer', 'tunai', 'deposit'] &&
+      data.amount is number && data.amount >= 0 && data.amount <= 500000000 &&
+      data.description is string && data.description.size() >= 1 && data.description.size() <= 160 &&
+      data.dateStr is string && data.dateStr.size() == 10 && data.dateStr.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /clubs/{clubId} {
+      allow get: if isValidId(clubId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(clubId) && isVerified() && isValidClub(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(clubId) && isVerified() && isValidClub(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isVerifiedOwner(existing().ownerId) && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'defaultVenue', 'bankName', 'accountNumber', 'accountHolder',
+              'defaultCourtFee', 'defaultShuttlePrice', 'defaultMemberRate', 'defaultGuestRate',
+              'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['kasBalance', 'updatedAt'])
+          ))
+        );
+      allow delete: if isValidId(clubId) && (isVerifiedOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /members/{memberId} {
+      allow get: if isValidId(memberId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(memberId) && isVerified() && isValidMember(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(memberId) && isVerified() && isValidMember(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isVerifiedOwner(existing().ownerId) && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'phone', 'skillLevel', 'membershipType', 'notes', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'depositBalance', 'totalSessions', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'depositBalance', 'updatedAt'
+            ])
+          ))
+        );
+      allow delete: if isValidId(memberId) && (isVerifiedOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(sessionId) && isVerified() && isValidSession(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(sessionId) && isVerified() && isValidSession(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isVerifiedOwner(existing().ownerId) && existing().status != 'arsip' && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'venue', 'courtLabel', 'dateStr', 'startTime', 'endTime',
+              'maxPlayers', 'splitMode', 'courtFee', 'shuttlePrice', 'shuttleCount',
+              'extraFee', 'memberRate', 'guestRate', 'paidCount', 'totalBilled', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'shuttleCount', 'confirmedCount', 'paidCount', 'totalBilled', 'totalCollected', 'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'updatedAt'
+            ])
+          ))
+        );
+      allow delete: if isValidId(sessionId) && (isVerifiedOwner(existing().ownerId) || isAdmin());
+
+      match /participants/{participantId} {
+        allow get: if isValidId(sessionId) && isValidId(participantId) && (
+          (isOwner(existing().ownerId) && get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerId == request.auth.uid) ||
+          isAdmin()
+        );
+        allow list: if isSignedIn() &&
+          resource.data.ownerId == request.auth.uid &&
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerId == request.auth.uid;
+        allow create: if isValidId(sessionId) && isValidId(participantId) && isVerified() &&
+          isValidParticipant(incoming(), sessionId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/sessions/$(sessionId)) &&
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerId == request.auth.uid &&
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.status != 'arsip';
+        allow update: if isValidId(sessionId) && isValidId(participantId) && isVerified() &&
+          isValidParticipant(incoming(), sessionId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().sessionId == existing().sessionId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/sessions/$(sessionId)) &&
+          get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerId == request.auth.uid && (
+            isAdmin() ||
+            (isVerifiedOwner(existing().ownerId) &&
+             get(/databases/$(database)/documents/sessions/$(sessionId)).data.status != 'arsip' && (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'attendanceStatus', 'gamesPlayed', 'feeDue', 'paymentStatus', 'updatedAt'
+              ]) ||
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'feeDue', 'paymentStatus', 'updatedAt'
+              ]) ||
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'feePaid', 'paymentStatus', 'paymentMethod', 'paidAtStr', 'updatedAt'
+              ]) ||
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'name', 'phone', 'skillLevel', 'membershipType', 'updatedAt'
+              ])
+            ))
+          );
+        allow delete: if isValidId(sessionId) && isValidId(participantId) && (
+          (isVerifiedOwner(existing().ownerId) &&
+           get(/databases/$(database)/documents/sessions/$(sessionId)).data.ownerId == request.auth.uid &&
+           get(/databases/$(database)/documents/sessions/$(sessionId)).data.status != 'arsip') ||
+          isAdmin()
+        );
+      }
+    }
+
+    match /transactions/{transactionId} {
+      allow get: if isValidId(transactionId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(transactionId) && isVerified() && isValidTransaction(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(transactionId) && isVerified() && isValidTransaction(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isVerifiedOwner(existing().ownerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['description', 'updatedAt']))
+        );
+      allow delete: if isValidId(transactionId) && (isVerifiedOwner(existing().ownerId) || isAdmin());
+    }
+  }
+}

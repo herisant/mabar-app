@@ -1,0 +1,6 @@
+{
+  "name": "MabarHost — Badminton Host Manager",
+  "description": "Platform pengelola jadwal mabar badminton, daftar peserta, rotasi lapangan, dan pembayaran iuran otomatis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

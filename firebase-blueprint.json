@@ -1,0 +1,476 @@
+{
+  "entities": {
+    "Club": {
+      "title": "Club",
+      "description": "Badminton club configuration, default fee settings, and host payment details.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the club host."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Display name of the badminton club."
+        },
+        "defaultVenue": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Default sports hall (GOR) name and court."
+        },
+        "bankName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60,
+          "description": "Bank or e-wallet name for receiving dues."
+        },
+        "accountNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "description": "Bank account or QRIS merchant ID."
+        },
+        "accountHolder": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Account holder name."
+        },
+        "defaultCourtFee": {
+          "type": "number",
+          "description": "Default court rental fee in IDR."
+        },
+        "defaultShuttlePrice": {
+          "type": "number",
+          "description": "Default price per shuttlecock in IDR."
+        },
+        "defaultMemberRate": {
+          "type": "number",
+          "description": "Default flat rate for regular members in IDR."
+        },
+        "defaultGuestRate": {
+          "type": "number",
+          "description": "Default flat rate for guest players in IDR."
+        },
+        "kasBalance": {
+          "type": "number",
+          "description": "Club treasury cash balance in IDR."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "defaultVenue",
+        "bankName",
+        "accountNumber",
+        "accountHolder",
+        "defaultCourtFee",
+        "defaultShuttlePrice",
+        "defaultMemberRate",
+        "defaultGuestRate",
+        "kasBalance",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Member": {
+      "title": "Member",
+      "description": "Club player profile including skill tier and prepaid deposit balance.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s]*$"
+        },
+        "skillLevel": {
+          "type": "string",
+          "enum": ["pemula", "menengah", "lanjutan"]
+        },
+        "membershipType": {
+          "type": "string",
+          "enum": ["member", "tamu"]
+        },
+        "depositBalance": {
+          "type": "number"
+        },
+        "totalSessions": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "phone",
+        "skillLevel",
+        "membershipType",
+        "depositBalance",
+        "totalSessions",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Session": {
+      "title": "Session",
+      "description": "Scheduled badminton mabar session with automated cost-splitting parameters.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "venue": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "courtLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "dateStr": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "startTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "endTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "maxPlayers": {
+          "type": "number"
+        },
+        "splitMode": {
+          "type": "string",
+          "enum": ["equal_split", "fixed_rate", "court_plus_shuttle"]
+        },
+        "courtFee": {
+          "type": "number"
+        },
+        "shuttlePrice": {
+          "type": "number"
+        },
+        "shuttleCount": {
+          "type": "number"
+        },
+        "extraFee": {
+          "type": "number"
+        },
+        "memberRate": {
+          "type": "number"
+        },
+        "guestRate": {
+          "type": "number"
+        },
+        "confirmedCount": {
+          "type": "number"
+        },
+        "paidCount": {
+          "type": "number"
+        },
+        "totalBilled": {
+          "type": "number"
+        },
+        "totalCollected": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["terjadwal", "berlangsung", "selesai", "arsip"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "venue",
+        "courtLabel",
+        "dateStr",
+        "startTime",
+        "endTime",
+        "maxPlayers",
+        "splitMode",
+        "courtFee",
+        "shuttlePrice",
+        "shuttleCount",
+        "extraFee",
+        "memberRate",
+        "guestRate",
+        "confirmedCount",
+        "paidCount",
+        "totalBilled",
+        "totalCollected",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Participant": {
+      "title": "Participant",
+      "description": "Participant registered in a badminton session with automatic fee due and payment tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "memberId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s]*$"
+        },
+        "skillLevel": {
+          "type": "string",
+          "enum": ["pemula", "menengah", "lanjutan"]
+        },
+        "membershipType": {
+          "type": "string",
+          "enum": ["member", "tamu"]
+        },
+        "attendanceStatus": {
+          "type": "string",
+          "enum": ["terdaftar", "hadir", "waitlist", "batal"]
+        },
+        "gamesPlayed": {
+          "type": "number"
+        },
+        "feeDue": {
+          "type": "number"
+        },
+        "feePaid": {
+          "type": "number"
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["belum_bayar", "sebagian", "lunas", "tidak_ditagih"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["belum", "qris", "transfer", "tunai", "deposit"]
+        },
+        "paidAtStr": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "sessionId",
+        "memberId",
+        "name",
+        "phone",
+        "skillLevel",
+        "membershipType",
+        "attendanceStatus",
+        "gamesPlayed",
+        "feeDue",
+        "feePaid",
+        "paymentStatus",
+        "paymentMethod",
+        "paidAtStr",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Financial ledger record for automatic fee payments, deposit deductions, top-ups, and court expenses.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "memberId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "type": {
+          "type": "string",
+          "enum": ["iuran_sesi", "topup_deposit", "potong_deposit", "pengeluaran_kas"]
+        },
+        "method": {
+          "type": "string",
+          "enum": ["qris", "transfer", "tunai", "deposit"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "dateStr": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "sessionId",
+        "memberId",
+        "participantName",
+        "type",
+        "method",
+        "amount",
+        "description",
+        "dateStr",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/clubs/{clubId}": {
+      "schema": {
+        "$ref": "#/entities/Club"
+      },
+      "description": "Host club profile and default pricing/payment configuration."
+    },
+    "/members/{memberId}": {
+      "schema": {
+        "$ref": "#/entities/Member"
+      },
+      "description": "Host-managed directory of regular players, phone numbers, and deposit balances."
+    },
+    "/sessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/Session"
+      },
+      "description": "Scheduled badminton sessions and automated fee split settings."
+    },
+    "/sessions/{sessionId}/participants/{participantId}": {
+      "schema": {
+        "$ref": "#/entities/Participant"
+      },
+      "description": "Participants registered in a session and their calculated fee/payment status."
+    },
+    "/transactions/{transactionId}": {
+      "schema": {
+        "$ref": "#/entities/Transaction"
+      },
+      "description": "Audit ledger for fee payments, deposit top-ups, and automated deposit deductions."
+    }
+  }
+}
