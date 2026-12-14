@@ -1,4 +1,4 @@
-import { initializeApp } from 'firebase/app';
+import { FirebaseOptions, initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import {
   doc,
@@ -6,8 +6,28 @@ import {
   getFirestore,
   initializeFirestore,
 } from 'firebase/firestore';
-import firebaseConfig from '../firebase-applet-config.json';
 
+interface AppletFirebaseConfig extends FirebaseOptions {
+  firestoreDatabaseId?: string;
+}
+
+const configModules = import.meta.glob<{ default: AppletFirebaseConfig }>(
+  '../firebase-applet-config.json',
+  { eager: true }
+);
+const localConfig = configModules['../firebase-applet-config.json']?.default;
+
+const firebaseConfig: AppletFirebaseConfig = localConfig ?? {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || '',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || '',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || '',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || '',
+  firestoreDatabaseId: import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || '(default)',
+};
+
+const databaseId = firebaseConfig.firestoreDatabaseId || '(default)';
 const app = initializeApp(firebaseConfig);
 
 function createFirestoreDb() {
@@ -15,10 +35,10 @@ function createFirestoreDb() {
     return initializeFirestore(
       app,
       { experimentalForceLongPolling: true },
-      firebaseConfig.firestoreDatabaseId
+      databaseId
     );
   } catch {
-    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    return getFirestore(app, databaseId);
   }
 }
 

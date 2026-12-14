@@ -48,22 +48,13 @@ Aplikasi ini menggunakan Firebase Authentication (Google Sign-In) dan Cloud Fire
 1. Buka [Firebase Console](https://console.firebase.google.com/) dan pilih atau buat proyek Firebase baru.
 2. Aktifkan **Authentication** -> **Sign-in method** -> **Google** (tambahkan `localhost` ke *Authorized domains* jika belum ada).
 3. Aktifkan **Cloud Firestore** dan buat database.
-4. Salin konfigurasi Web App Firebase Anda ke file `firebase-applet-config.json` di root proyek:
+4. Salin file template `firebase-applet-config.example.json` menjadi `firebase-applet-config.json`, lalu isi kredensial Web App Firebase Anda (file `firebase-applet-config.json` sudah masuk `.gitignore` sehingga tidak ikut terunggah ke repositori umum):
 
-```json
-{
-  "projectId": "YOUR_PROJECT_ID",
-  "appId": "YOUR_APP_ID",
-  "apiKey": "YOUR_API_KEY",
-  "authDomain": "YOUR_PROJECT_ID.firebaseapp.com",
-  "firestoreDatabaseId": "(default)",
-  "storageBucket": "YOUR_PROJECT_ID.firebasestorage.app",
-  "messagingSenderId": "YOUR_SENDER_ID",
-  "measurementId": "",
-  "oAuthClientId": "YOUR_OAUTH_CLIENT_ID",
-  "recaptchaSiteKey": ""
-}
+```bash
+cp firebase-applet-config.example.json firebase-applet-config.json
 ```
+
+Atau sebagai alternatif, Anda juga dapat mengisi variabel `VITE_FIREBASE_*` di file `.env.local` (lihat `.env.example`).
 
 > **Catatan**: Jika Anda menggunakan database Firestore bernama khusus (bukan `(default)`), isi `firestoreDatabaseId` dengan ID database tersebut.
 
